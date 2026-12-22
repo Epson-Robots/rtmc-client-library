@@ -13,36 +13,72 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 */
-#define CLIENT_SUCCESS      0
-#define CLIENT_ERR          -1
-#define CLIENT_OPERATION_MODE_ERR     -2
-#define CLIENT_RBCHK_ERR    -3
-#define CLIENT_RTMC_MODE_ERR     -4
-#define CLIENT_RCERR_STATUS_ERR     -5
-#define CLIENT_RCESTOP_STATUS_ERR     -6
-#define CLIENT_RCSG_STATUS_ERR     -7
-#define CLIENT_COM_ERR   -8
-#define CLIENT_TIMEOUT_ERR  -9
-#define CLIENT_ARG_ERR      -10
-#define CLIENT_UNDEF_ERR    -11
 
-#define RC_OPERATION_MODE_Program 0
-#define RC_OPERATION_MODE_Auto    1
-#define RC_OPERATION_MODE_Teach   2
+namespace epson_rtmc_client
+{
 
-#define RC_SG_OPEN 1
-#define RC_SG_CLOSE 0
+typedef enum{
+    CLIENT_SUCCESS=0,
+    CLIENT_ERR=-1,
+    CLIENT_OPERATION_MODE_ERR=-2,
+    CLIENT_RBCHK_ERR=-3,
+    CLIENT_RTMC_MODE_ERR=-4,
+    CLIENT_RCERR_STATUS_ERR=-5,
+    CLIENT_RCSTOP_STATUS_ERR=-6,
+    CLIENT_RCSG_STATUS_ERR=-7,
+    CLIENT_COM_ERR=-8,
+    CLIENT_TIMEOUT_ERR=-9,
+    CLIENT_ARG_ERR=-10,
+    CLIENT_UNDEF_ERR=-11
+} RTMC_API_RES;
 
-#define RC_ESTOP_ON 1
-#define RC_ESTOP_OFF 0
+typedef enum{
+    RC_OPERATION_MODE_Program=0,
+    RC_OPERATION_MODE_Auto,
+    RC_OPERATION_MODE_Teach
+} RC_OPERATION_MODE;
+
+typedef enum{
+    RC_SG_CLOSE=0,
+    RC_SG_OPEN
+} RC_SG_STATE;
+
+typedef enum{
+    RC_ESTOP_OFF=0,
+    RC_ESTOP_ON
+} RC_ESTOP_STATE;
+
+typedef enum{
+    RTMC_SEND_FORMAT_RB=0,
+    RTMC_SEND_FORMAT_RB_DO
+} RTMC_SEND_FORMAT_STATE;
+
+typedef enum{
+    RTMC_RECV_FORMAT_RB=0,
+    RTMC_RECV_FORMAT_RB_DI
+} RTMC_RECV_FORMAT_STATE;
+
+typedef enum{
+    RTMC_BUFF_OK=0,
+    RTMC_BUFF_FULL
+} RTMC_BUFF_STATE;
+
+typedef enum{
+    RC_NSTOP_OFF=0,
+    RC_NSTOP_ON
+} RTMC_NSTOP_STATE;
+
+typedef enum{
+    RC_INTERLOCK_OFF=0,
+    RC_INTERLOCK_ON
+} RTMC_INTERLOCK_STATE;
+
+typedef enum{
+    RC_SAFEPAUSE_OFF=0,
+    RC_SAFEPAUSE_ON
+} RTMC_SAFEPAUSE_STATE;
 
 #define RC_NONERR 0
 #define RC_NONWARNNING 0
 
-#define RTMC_SEND_FORMAT_RB 0
-#define RTMC_SEND_FORMAT_RB_DO 1
-#define RTMC_RECV_FORMAT_RB 0
-#define RTMC_RECV_FORMAT_RB_DI 1
-
-#define RTMC_BUFF_FULL 1
-#define RTMC_BUFF_OK 0
+}

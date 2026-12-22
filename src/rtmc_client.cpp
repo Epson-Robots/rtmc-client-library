@@ -75,6 +75,7 @@ namespace epson_rtmc_client
 
         sendformat=0;
         recvformat=0;
+        func_mutex_timeout=3;
 
     }
 
@@ -92,7 +93,7 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             if(!isIPAddress(set_com_property.rc_ip_address))
             {
@@ -160,7 +161,7 @@ namespace epson_rtmc_client
 
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             if(DDSCommunication_Ptr == nullptr)
             {
@@ -191,7 +192,7 @@ namespace epson_rtmc_client
 
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             if(DDSCommunication_Ptr == nullptr)
             {   
@@ -215,7 +216,7 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             if(DDSCommunication_Ptr == nullptr)
             {
@@ -239,7 +240,7 @@ namespace epson_rtmc_client
     {
         try{
 
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
         RRDCoreData rrd_res={0,0,{}};
         vector<uint8_t> local_add_info;
@@ -247,9 +248,17 @@ namespace epson_rtmc_client
         bool ret=false;
         double temp_current_ja=0.0;
         uint8_t FailedDetail=0;
-        INTERNALRCSTATUS temp_rc_status={0,0,0,0,0,{0,0,0},{0,0,0}};
-        rrd_res.exData.assign(sizeof(double)*6,0);
+        INTERNALRCSTATUS temp_rc_status={0,0,0,0,0,0,0,0,{0,0,0},{0,0,0}};
+        rrd_res.exData.assign(sizeof(double)*RTMC_MAX_JOINT,0);
         local_add_info.assign(password.size(),0);
+		unsigned short RTMC_CONNECTION=1;
+        enum FailedReason{
+            UNAUTHENTICAITION_PASSWORD=1,
+            RC_OPTION_DISABLE
+        };
+        const unsigned short max_password_length=32;
+        
+
 
         if(DDSCommunication_Ptr != nullptr)
         {
@@ -263,7 +272,7 @@ namespace epson_rtmc_client
             }
         }
 
-            if(password.size() > 32)
+            if(password.size() > max_password_length)
             {
                 RTMCLOG_ERR("The password is too long"); 
                 timed_mtx_common_.unlock();
@@ -279,19 +288,14 @@ namespace epson_rtmc_client
                 timed_mtx_common_.unlock();
                 return CLIENT_UNDEF_ERR;
             }
-            try{
-                unsigned int wait_time = 3000; // [ms]
-                if (!DDSCommunication_Ptr->wait_for_connect(wait_time)) {
-                    throw (short) TIMEOUT_ERR;
-                }
-            }
-            catch(short)
-            {
+            
+            unsigned int wait_time = 3000; // [ms]
+            if (!DDSCommunication_Ptr->wait_for_connect(wait_time)) {
                 RTMCLOG_ERR("Failed to establish connection due to timeout");
                 DisconnectRC();
                 timed_mtx_common_.unlock();
                 return CLIENT_COM_ERR;
-            }
+            }            
 
             DataFormatConverter_Ptr->String2Uint8(password,local_add_info,0);
             res=SendProc_Common(REQ_CONNECT,RTMC_CONNECTION,RTMC_NONDATA,local_add_info,rrd_res);
@@ -312,7 +316,7 @@ namespace epson_rtmc_client
                             RTMCLOG_ERR("Epson robot controller option is not enabled");
                         }
                         else{
-                            RTMCLOG_ERR_EX("Undefined error has occurred while establishing the connection",1000,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                            RTMCLOG_ERR_EX("Undefined error has occurred while establishing the connection",REQ_CONNECT,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                             DisconnectRC();
                             timed_mtx_common_.unlock();
                             return  CLIENT_UNDEF_ERR;
@@ -345,7 +349,7 @@ namespace epson_rtmc_client
             }
             for(unsigned short i=0; i<RTMC_MAX_JOINT; i++) 
             {
-                    DataFormatConverter_Ptr->Uint82Double(rrd_res.exData,&temp_current_ja,i*8);
+                    DataFormatConverter_Ptr->Uint82Double(rrd_res.exData,&temp_current_ja,i*sizeof(double));
                     current_ja[i]=temp_current_ja;
             }
         
@@ -364,6 +368,9 @@ namespace epson_rtmc_client
                 timed_mtx_common_.unlock();
                 return res;
             }
+            
+            uint8_t rc_type=DDSCommunication_Ptr->Get_RCType();
+            DataFormatConverter_Ptr->Set_RCType(rc_type);
             
             DataFormatConverter_Ptr->Uint82Rc_status(rrd_res.exData,&temp_rc_status);
             local_add_info.clear(); 
@@ -396,7 +403,7 @@ namespace epson_rtmc_client
             if(((rrd_res.exData[0] != SEND_FORMAT_RB) && (rrd_res.exData[0] != SEND_FORMAT_RBIO))||
             ((rrd_res.exData[1] != RECV_FORMAT_RB) && (rrd_res.exData[1] != RECV_FORMAT_RBIO)))
             {
-                RTMCLOG_ERR_EX("Received an undefined format from SYS_REQ_RTMC_FORMAT_INFO",102,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                RTMCLOG_ERR_EX("Received an undefined format from SYS_REQ_RTMC_FORMAT_INFO",SYS_REQ_RTMC_FORMAT_INFO,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                 DisconnectRC();
                 timed_mtx_common_.unlock();
                 return  CLIENT_UNDEF_ERR;
@@ -418,13 +425,14 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
             short res=0;
             local_add_info.assign(1,0);
             rrd_res.exData.assign(1,0);
+            unsigned short RTMC_DISCONNECTION=0;
 
             if(DDSCommunication_Ptr!=nullptr)
             {
@@ -452,7 +460,7 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -481,7 +489,7 @@ namespace epson_rtmc_client
                     }else if(rrd_res.rrd_res_low == RB_MODEL_MATCH){
                         ;
                     }else{
-                        RTMCLOG_ERR_EX("Undefined error has occurred in RBCheck",1001,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in RBCheck",REQ_CHECK_ROBOTMODEL,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -506,7 +514,7 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -527,7 +535,7 @@ namespace epson_rtmc_client
                     {
                         ;
                     }else{
-                        RTMCLOG_ERR_EX("Undefined error has occurred in RBCheckResult",1002,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in RBCheckResult",REQ_GET_ROBOTMODEL_CHECKRESULT,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -551,7 +559,7 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -568,7 +576,7 @@ namespace epson_rtmc_client
                         DataFormatConverter_Ptr->Uint82String(rrd_res.exData,rb_model,0,static_cast<unsigned short>(rrd_res.exData.size()-1));
                     }else{
                         DisconnectRC();
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RBModel",1003,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RBModel",REQ_GET_ROBOTMODEL,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
                     }
@@ -590,7 +598,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -621,7 +629,7 @@ namespace epson_rtmc_client
                             RTMCLOG_ERR("Remote IO is assigned to standard IO output");
                             
                         }else{
-                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_RTMCSendFormat",1004,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_RTMCSendFormat",REQ_SET_RTPOS_IO_FORM,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                             DisconnectRC();
                             timed_mtx_common_.unlock();
                             return CLIENT_UNDEF_ERR;
@@ -646,7 +654,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -665,7 +673,7 @@ namespace epson_rtmc_client
                         rrd_res.rrd_res_low != sendformat)
                     {
                         DisconnectRC();
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RTMCSendFormat",1005,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RTMCSendFormat",REQ_GET_RTPOS_IO_FORM,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
                     }
@@ -691,7 +699,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -730,7 +738,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -749,7 +757,7 @@ namespace epson_rtmc_client
                     {
                     
                         DisconnectRC();
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RTMCRecvFormat",1007,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RTMCRecvFormat",REQ_GET_CURPOS_IO_FORM,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
                     }
@@ -774,7 +782,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -786,7 +794,21 @@ namespace epson_rtmc_client
             {
 
                 res=SendProc_Common(REQ_SET_MOTOR,RTMC_MOTORON,RTMC_NONDATA ,local_add_info,rrd_res);
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR) 
+                {
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
 
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
@@ -805,7 +827,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -817,7 +839,21 @@ namespace epson_rtmc_client
             {
 
                 res=SendProc_Common(REQ_SET_MOTOR,RTMC_MOTOROFF,RTMC_NONDATA,local_add_info,rrd_res);
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR)
+                { 
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
                 timed_mtx_common_.unlock();
@@ -835,7 +871,7 @@ namespace epson_rtmc_client
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -852,7 +888,7 @@ namespace epson_rtmc_client
                     if(((rrd_res.rrd_res_low != RTMC_MOTORON) && (rrd_res.rrd_res_low != RTMC_MOTOROFF)))
                     {
                         DisconnectRC();
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_MotorStatus",1009,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_MotorStatus",REQ_GET_MOTOR,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
                     }
@@ -874,7 +910,7 @@ namespace epson_rtmc_client
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -887,7 +923,21 @@ namespace epson_rtmc_client
             {
 
                 res=SendProc_Common(REQ_SET_POWER,RTMC_POWERHIGH,RTMC_NONDATA,local_add_info,rrd_res);
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR)
+                {
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
 
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
@@ -906,7 +956,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -917,7 +967,21 @@ namespace epson_rtmc_client
             if(DDSCommunication_Ptr!=nullptr)
             {
                 res=SendProc_Common(REQ_SET_POWER,RTMC_POWERLOW,RTMC_NONDATA,local_add_info,rrd_res);
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR)
+                { 
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
                 timed_mtx_common_.unlock();
@@ -935,7 +999,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -950,7 +1014,7 @@ namespace epson_rtmc_client
                 {
                     if((rrd_res.rrd_res_low != RTMC_POWERHIGH && rrd_res.rrd_res_low != RTMC_POWERLOW))
                     {
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_PowerMode",1011,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_PowerMode",REQ_GET_POWER,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -975,7 +1039,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -983,6 +1047,10 @@ namespace epson_rtmc_client
             rrd_res.exData.assign(sizeof(unsigned short),0);
             short res=0;
             uint8_t FailedDetail=0;
+            enum FaileReason{
+                MOTOR_POWER_OFF=1,
+                STOP_PROGRESS
+            };
 
             if(DDSCommunication_Ptr!=nullptr)
             {
@@ -1005,11 +1073,22 @@ namespace epson_rtmc_client
                             RTMCLOG_ERR("Epson robot is in the process of decelerating");
                         }
                         else{
-                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_RTMCModeEnable",1012,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_RTMCModeEnable",REQ_SET_ROBOT_CONTROL_MODE,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                             DisconnectRC();
                             timed_mtx_common_.unlock();
                             return CLIENT_UNDEF_ERR;
                         }
+                    }
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
                     }
                 }
                 
@@ -1030,7 +1109,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1059,7 +1138,7 @@ namespace epson_rtmc_client
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1076,7 +1155,7 @@ namespace epson_rtmc_client
                     if((rrd_res.rrd_res_low != RTMC_MODE_ENABLE && rrd_res.rrd_res_low != RTMC_MODE_DISABLE))
                     {
                         DisconnectRC();
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RTMCMode",1013,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_RTMCMode",REQ_GET_ROBOT_CONTROL_MODE,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
                     }
@@ -1096,17 +1175,17 @@ namespace epson_rtmc_client
 
     }
 
-    short RTMCClient::Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja,uint8_t* pbufstatus)
+    short RTMCClient::Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja,uint8_t* pbufstatus)
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
-            local_add_info.assign(sizeof(double)*6+sizeof(unsigned short),0);
+            local_add_info.assign(sizeof(double)*RTMC_MAX_JOINT +sizeof(unsigned short),0);
             short res=0;
-            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*6)+sizeof(unsigned int),0);
+            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*RTMC_MAX_JOINT )+sizeof(unsigned int),0);
 
 
             if(DDSCommunication_Ptr!=nullptr)
@@ -1136,7 +1215,20 @@ namespace epson_rtmc_client
                     DataFormatConverter_Ptr->Uint82Rrd_cur_pos(rrd_res.exData,pbufstatus,current_ja);
                     pcurja=current_ja;
                 }
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR){ 
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
                 timed_mtx_common_.unlock();
@@ -1150,17 +1242,17 @@ namespace epson_rtmc_client
 
     }
 
-    short RTMCClient::Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja,unsigned short iocmd,uint8_t* pbufstatus)
+    short RTMCClient::Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja,unsigned short iocmd,uint8_t* pbufstatus)
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
-            local_add_info.assign(sizeof(double)*6+sizeof(unsigned short),0);
+            local_add_info.assign(sizeof(double)*RTMC_MAX_JOINT+sizeof(unsigned short),0);
             short res=0;
-            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*6)+sizeof(unsigned int),0);
+            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*RTMC_MAX_JOINT )+sizeof(unsigned int),0);
 
             if(DDSCommunication_Ptr!=nullptr)
             {
@@ -1186,7 +1278,21 @@ namespace epson_rtmc_client
                     DataFormatConverter_Ptr->Uint82Rrd_cur_pos(rrd_res.exData,pbufstatus,current_ja);
                     pcurja=current_ja;
                 }
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR)
+                {
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
                 timed_mtx_common_.unlock();
@@ -1198,17 +1304,17 @@ namespace epson_rtmc_client
         catch(bool timeout) {return CLIENT_TIMEOUT_ERR;}
     }
 
-    short RTMCClient::Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja,unsigned int* pcurio,uint8_t* pbufstatus)
+    short RTMCClient::Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja,unsigned int* pcurio,uint8_t* pbufstatus)
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
-            local_add_info.assign(sizeof(double)*6+sizeof(unsigned short),0);
+            local_add_info.assign(sizeof(double)*RTMC_MAX_JOINT +sizeof(unsigned short),0);
             short res=0;
-            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*6)+sizeof(unsigned int),0);
+            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*RTMC_MAX_JOINT )+sizeof(unsigned int),0);
 
             if(DDSCommunication_Ptr!=nullptr)
             {
@@ -1236,7 +1342,21 @@ namespace epson_rtmc_client
                     DataFormatConverter_Ptr->Uint82Rrd_cur_pos(rrd_res.exData,pbufstatus,current_ja,pcurio);
                     pcurja=current_ja;
                 }
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR) 
+                {
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
                 timed_mtx_common_.unlock();
@@ -1249,17 +1369,17 @@ namespace epson_rtmc_client
         catch(bool timeout) {return CLIENT_TIMEOUT_ERR;}
     }
 
-    short RTMCClient::Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja,unsigned short iocmd,unsigned int* pcurio,uint8_t* pbufstatus)
+    short RTMCClient::Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja,unsigned short iocmd,unsigned int* pcurio,uint8_t* pbufstatus)
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
         
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
-            local_add_info.assign(sizeof(double)*6+sizeof(unsigned short),0);
+            local_add_info.assign(sizeof(double)*RTMC_MAX_JOINT +sizeof(unsigned short),0);
             short res=0;
-            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*6)+sizeof(unsigned int),0);
+            rrd_res.exData.assign(sizeof(uint8_t)+(sizeof(double)*RTMC_MAX_JOINT )+sizeof(unsigned int),0);
 
             if(DDSCommunication_Ptr!=nullptr)
             {
@@ -1273,7 +1393,7 @@ namespace epson_rtmc_client
 
                 if(recvformat != RECV_FORMAT_RBIO) 
                 {
-                    RTMCLOG_ERR("The current configured Send Format does not support standard I/O input");
+                    RTMCLOG_ERR("The current configured Recv Format does not support standard I/O input");
                     timed_mtx_common_.unlock();
                     return CLIENT_ARG_ERR;
                 }
@@ -1287,7 +1407,21 @@ namespace epson_rtmc_client
                     DataFormatConverter_Ptr->Uint82Rrd_cur_pos(rrd_res.exData,pbufstatus,current_ja,pcurio);
                     pcurja=current_ja;
                 }
-                if(res==CLIENT_ERR) res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                if(res==CLIENT_ERR) 
+                {
+                    res=Convert_RTMCRCErrInfo(rrd_res.rrd_res_low);
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
+                    }
+                }
             }else{
                 RTMCLOG_ERR("The Connection with the controller is not established");
                 timed_mtx_common_.unlock();
@@ -1305,9 +1439,9 @@ namespace epson_rtmc_client
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             RRDCoreData rrd_res={0,0,{}};
-            rrd_res.exData.assign(sizeof(double)*6,0);
+            rrd_res.exData.assign(sizeof(double)*RTMC_MAX_JOINT ,0);
             vector<uint8_t> local_add_info;
             local_add_info.assign(1,0);
 
@@ -1335,7 +1469,7 @@ namespace epson_rtmc_client
                     res=SendProc_Common(REQ_GET_CURPOS_INFO,RTMC_NONDATA,RTMC_NONDATA,local_add_info,rrd_res);
                     if(res==CLIENT_SUCCESS) 
                     {
-                        for(unsigned short i=0; i<RTMC_MAX_JOINT; i++) DataFormatConverter_Ptr->Uint82Double(rrd_res.exData,&current_ja[i],i*8);
+                        for(unsigned short i=0; i<RTMC_MAX_JOINT; i++) DataFormatConverter_Ptr->Uint82Double(rrd_res.exData,&current_ja[i],i*sizeof(double));
                         pcur_ja=current_ja;
                     }
                     if(res==CLIENT_ERR)
@@ -1385,7 +1519,7 @@ namespace epson_rtmc_client
     {
         try{
         
-        if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+        if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
 
             if(DDSCommunication_Ptr!=nullptr)
             {
@@ -1428,7 +1562,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1457,7 +1591,7 @@ namespace epson_rtmc_client
     {
         try{
 
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1497,7 +1631,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1519,7 +1653,7 @@ namespace epson_rtmc_client
                     else
                     {
                         DisconnectRC();
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_BufferSize",1018,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_BufferSize",REQ_GET_BUF_SIZE,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
                     }
@@ -1543,7 +1677,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1571,11 +1705,22 @@ namespace epson_rtmc_client
                         {
                             RTMCLOG_ERR("Remote IO is assigned to standard IO output");
                         }else{
-                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_DigitalOutput_Bit",1019,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_DigitalOutput_Bit",REQ_SET_DO,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                             DisconnectRC();
                             timed_mtx_common_.unlock();
                             return CLIENT_UNDEF_ERR;
                         }
+                    }
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
                     }
                 }
             
@@ -1596,7 +1741,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1624,11 +1769,22 @@ namespace epson_rtmc_client
                         {
                             RTMCLOG_ERR("Remote IO is assigned to standard IO output");
                         }else{
-                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_DigitalOutput_Bit",1019,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_DigitalOutput_Bit",REQ_SET_DO,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                             DisconnectRC();
                             timed_mtx_common_.unlock();
                             return CLIENT_UNDEF_ERR;
                         }
+                    }
+                    if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The interlock is active");
+                    }
+
+                    if(res == RTMCRC_SPAUSESTATUS_ERR)
+                    {
+                        res = CLIENT_ERR;
+                        RTMCLOG_ERR("The safepause is active");
                     }
                 }
             
@@ -1649,7 +1805,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1671,12 +1827,24 @@ namespace epson_rtmc_client
                         {
                             RTMCLOG_ERR("Remote IO is assigned to standard IO output");
                         }else{
-                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_DigitalOutput_Bit",1019,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                            RTMCLOG_ERR_EX("Undefined error has occurred in Set_DigitalOutput_Bit",REQ_SET_DO,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                             DisconnectRC();
                             timed_mtx_common_.unlock();
                             return CLIENT_UNDEF_ERR;
                         }
                     }
+                }
+
+                if(res == RTMCRC_INTERLOCKSTATUS_ERR)
+                {
+                    res = CLIENT_ERR;
+                    RTMCLOG_ERR("The interlock is active");
+                }
+
+                if(res == RTMCRC_SPAUSESTATUS_ERR)
+                {
+                    res = CLIENT_ERR;
+                    RTMCLOG_ERR("The safepause is active");
                 }
             
             }else{
@@ -1696,7 +1864,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1721,7 +1889,7 @@ namespace epson_rtmc_client
                     {
                         *pbitdata=static_cast<uint8_t>(temp_bitdata);
                     }else{
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalOutput_Bit",1020,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalOutput_Bit",REQ_GET_DO,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -1746,7 +1914,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1771,7 +1939,7 @@ namespace epson_rtmc_client
                     {
                         *pbytedata=static_cast<uint8_t>(temp_bytedata);
                     }else{
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalOutput_Byte",1020,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalOutput_Byte",REQ_GET_DO,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -1796,7 +1964,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1833,7 +2001,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1858,7 +2026,7 @@ namespace epson_rtmc_client
                     {
                         *pbitdata=static_cast<uint8_t>(temp_bitdata);
                     }else{
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalInput_Bit",1021,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalInput_Bit",REQ_GET_DI,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -1883,7 +2051,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1908,7 +2076,7 @@ namespace epson_rtmc_client
                     {
                         *pbytedata=static_cast<uint8_t>(temp_bytedata);
                     }else{
-                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalInput_Byte",1021,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
+                        RTMCLOG_ERR_EX("Undefined error has occurred in Get_DigitalInput_Byte",REQ_GET_DI,rrd_res.rrd_res_hi,rrd_res.rrd_res_low);
                         DisconnectRC();
                         timed_mtx_common_.unlock();
                         return CLIENT_UNDEF_ERR;
@@ -1933,7 +2101,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -1975,7 +2143,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -2025,7 +2193,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -2056,7 +2224,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -2107,7 +2275,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -2168,7 +2336,7 @@ namespace epson_rtmc_client
     {
         try{
         
-            if(!timed_mtx_common_.try_lock_for(chrono::seconds(3))) throw true;
+            if(!timed_mtx_common_.try_lock_for(chrono::seconds(func_mutex_timeout))) throw true;
             
             RRDCoreData rrd_res={0,0,{}};
             vector<uint8_t> local_add_info;
@@ -2268,6 +2436,7 @@ namespace epson_rtmc_client
     short RTMCClient::Convert_RTMCRCErrInfo(unsigned short ErrInfo,uint8_t* plword_hbyte)
     {
         short err=0;
+
         switch(LOWBYTE(ErrInfo))
         {
             case RTMCRC_EXEC_ERR: 
@@ -2285,8 +2454,11 @@ namespace epson_rtmc_client
             case RTMCRC_RTMCMODE_ERR: err=CLIENT_RTMC_MODE_ERR; break;
             case RTMCRC_TIMEOUT_ERR: err=CLIENT_RCERR_STATUS_ERR; break;
             case RTMCRC_ERRSTATUS_ERR: err=CLIENT_RCERR_STATUS_ERR; break;
-            case RTMCRC_ESTOPSTATUS_ERR: err=CLIENT_RCESTOP_STATUS_ERR; break;
+            case RTMCRC_ESTOPSTATUS_ERR: err=CLIENT_RCSTOP_STATUS_ERR; break;
             case RTMCRC_SGSTATUS_ERR: err=CLIENT_RCSG_STATUS_ERR; break;
+            case RTMCRC_NSTOPSTATUS_ERR: err=CLIENT_RCSTOP_STATUS_ERR; break;
+            case RTMCRC_INTERLOCKSTATUS_ERR: err=RTMCRC_INTERLOCKSTATUS_ERR; break;
+            case RTMCRC_SPAUSESTATUS_ERR: err=RTMCRC_SPAUSESTATUS_ERR; break;
             default: 
                 RTMCLOG_ERR("Disconnecting from epson robot controller due to an undefined controller response");
                 err=CLIENT_UNDEF_ERR;
@@ -2303,7 +2475,7 @@ namespace epson_rtmc_client
         bool RCStsUpdate=false;
         bool ret=false;
         short res=CLIENT_SUCCESS;
-        INTERNALRCSTATUS temp_rc_status={0,0,0,0,0,{0,0,0},{0,0,0}};
+        INTERNALRCSTATUS temp_rc_status={0,0,0,0,0,0,0,0,{0,0,0},{0,0,0}};
 
         rrd_rc_status.exData.assign(INTERNAL_RC_STATUS_SIZE,0);
         
@@ -2323,7 +2495,7 @@ namespace epson_rtmc_client
         RRD rrd_rc_status={0,0,{}};
         bool ret=false;
         bool RCStsUpdate=false;
-        INTERNALRCSTATUS temp_rc_status={0,0,0,0,0,{0,0,0},{0,0,0}};
+        INTERNALRCSTATUS temp_rc_status={0,0,0,0,0,0,0,0,{0,0,0},{0,0,0}};
         short res=CLIENT_SUCCESS;
         
         ret=DDSCommunication_Ptr->Get_NewStatus(SYS_NOTICE_RC_STATUS,&rrd_rc_status,&RCStsUpdate);
@@ -2348,6 +2520,9 @@ namespace epson_rtmc_client
         
         prc_status->safeGuard=internal_rc_status.safeGuard; 
         prc_status->eStop=internal_rc_status.eStop;
+        prc_status->nStop=internal_rc_status.nStop;
+        prc_status->interlock=internal_rc_status.interlock;
+        prc_status->safePause=internal_rc_status.safePause;
         prc_status->operation_mode=internal_rc_status.operation_mode;
     
         if(prc_status->err_num != internal_rc_status.err_num){
@@ -2391,11 +2566,11 @@ namespace epson_rtmc_client
         bool JAStsUpdate=false;
         bool ret=false;
 
-        rrd_ja_status.exData.assign(sizeof(double)*6,0);
+        rrd_ja_status.exData.assign(sizeof(double)*RTMC_MAX_JOINT,0);
 
         ret=DDSCommunication_Ptr->Get_NewStatus(SYS_NOTICE_CURPOS,&rrd_ja_status,&JAStsUpdate);
         if(!ret) return CLIENT_UNDEF_ERR;
-        if(JAStsUpdate) for(unsigned short i=0; i<6; i++) DataFormatConverter_Ptr->Uint82Double(rrd_ja_status.exData,&current_ja[i],i*8);
+        if(JAStsUpdate) for(unsigned short i=0; i<RTMC_MAX_JOINT; i++) DataFormatConverter_Ptr->Uint82Double(rrd_ja_status.exData,&current_ja[i],i*sizeof(double));
         
 
         return CLIENT_SUCCESS;
@@ -2454,7 +2629,7 @@ namespace epson_rtmc_client
         if(result != 0)
         {
             RTMCLOG_ERR("The specified port number is not available");
-
+            close(temp_socket);
             return CLIENT_ARG_ERR;
         }
         close(temp_socket);
