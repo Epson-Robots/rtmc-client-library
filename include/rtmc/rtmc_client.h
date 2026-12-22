@@ -62,6 +62,9 @@ namespace epson_rtmc_client
     struct RCSTATUS{
         uint8_t        safeGuard;
         uint8_t        eStop;
+        uint8_t        nStop;
+        uint8_t        interlock;
+        uint8_t        safePause;
         unsigned short operation_mode;
         unsigned short err_num;
         unsigned short wrn_num;
@@ -99,10 +102,10 @@ namespace epson_rtmc_client
     short Set_RTMCModeEnable();
     short Set_RTMCModeDisable();
     short Get_RTMCMode(bool *prtmcmode);
-    short Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja,uint8_t* bufstatus=nullptr);
-    short Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja, unsigned short iocmd,uint8_t* bufstatus=nullptr);
-    short Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja, unsigned int* pcurio,uint8_t* bufstatus=nullptr);
-    short Exec_RTMC(const vector<double>& jacmd,vector<double>& pcurja, unsigned short iocmd, unsigned int* pcurio,uint8_t* pbufstatus=nullptr);
+    short Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja,uint8_t* bufstatus=nullptr);
+    short Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja, unsigned short iocmd,uint8_t* bufstatus=nullptr);
+    short Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja, unsigned int* pcurio,uint8_t* bufstatus=nullptr);
+    short Exec_RTMC(vector<double>& jacmd,vector<double>& pcurja, unsigned short iocmd, unsigned int* pcurio,uint8_t* pbufstatus=nullptr);
     short Get_CurrentJA(vector<double>& pcurja);
     short Get_RCStatus(RCSTATUS& prcstatus);
     short Reset();
@@ -144,6 +147,7 @@ namespace epson_rtmc_client
     RCSTATUS rc_status;
     unsigned short sendformat;
     unsigned short recvformat;
+    unsigned short func_mutex_timeout;
 
     timed_mutex timed_mtx_common_;
 

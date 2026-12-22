@@ -33,7 +33,7 @@ https://github.com/Epson-Robots/epson-robot-ros2.git
     使用できる機種について詳細は、[対応機種](#21-対応機種)を参照してください。
 - エプソン製ロボットコントローラー
 
-    リアルタイム動作指令はコントローラーRC800 (Ver 8.1.1.0以上)で利用できます。事前に、コントローラーオプション"Real-time Motion Control"を購入、有効化します。詳細は以下を参照してください。  
+    リアルタイム動作指令はコントローラーRC800-Aまたは、RC800-B(Ver 8.1.1.0以上)で利用できます。事前に、コントローラーオプション"Real-time Motion Control"を購入、有効化します。詳細は以下を参照してください。  
     "Epson RC+ 8.0 ユーザーズガイド"
 - Windows PC、USBケーブル
 
@@ -58,13 +58,13 @@ https://github.com/Epson-Robots/epson-robot-ros2.git
 
 - ROS2パッケージ: 1.1.0以上
 - クライアントライブラリー: 1.1.0以上
-- コントローラーRC800: 8.1.2.0以上
+- コントローラーRC800-Aまたは、RC800-B: 8.1.2.0以上
 
 以下の機種一覧で <sup>\*</sup>が ついている機種は、以下のバージョン条件を満たしている必要があります。
 
 - ROS2パッケージ: 1.0.0以上
 - クライアントライブラリー: 1.0.0以上
-- コントローラーRC800: 8.1.1.0以上
+- コントローラーRC800-Aまたは、RC800-B: 8.1.1.0以上
 
 **スカラロボット**
 
@@ -93,16 +93,22 @@ https://github.com/Epson-Robots/epson-robot-ros2.git
 
 ## 3. クライアントライブラリーを利用するためのLinux PCの環境構築手順
 
-クライアントライブラリーでは、依存ライブラリーとしてFastDDS2.14.4が必要です。以下の手順にしたがって、FastDDDS2.14.4とクライアントライブラリーをインストールしてください。
+クライアントライブラリーでは、依存ライブラリーとしてFastDDS2.14.4が必要です。以下の手順にしたがって、FastDDS2.14.4とクライアントライブラリーをインストールしてください。
 
 FastDDSに関する詳細は次のウェブサイトを参照ください。  
 https://fast-dds.docs.eprosima.com/en/v2.14.4/index.html
 
+
 1. クライアントライブラリーの依存ライブラリーをビルドするのに必要なパッケージをインストールします。
 
     ```shell-session
-    sudo apt install cmake g++ python3-pip wget git python3-colcon-common-extensions
-    pip3 install -U vcstool
+    sudo apt install curl
+    sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \ 
+              -o /usr/share/keyrings/ros-archive-keyring.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] \
+          http://packages.ros.org/ros2/ubuntu $(lsb_release -sc) main" \
+          | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+    sudo apt install cmake g++ python3-pip wget git python3-colcon-common-extensions vcstool
     ```
 
 2. Asioをインストールします。
@@ -152,7 +158,15 @@ https://fast-dds.docs.eprosima.com/en/v2.14.4/index.html
     git clone https://github.com/Epson-Robots/rtmc-client-library.git
     ```
 
-9.  クライアントライブラリーをビルドします。
+    Ubuntu22.04とUbuntu24.04でブランチが異なります。Ubuntu22.04向けのブランチは1.X.X系、Ubuntu24.04向けのブランチは2.X.X系です。ブランチを指定する場合は、以下のようにgit cloneしてください。(Branch Version)にはブランチ名を入れてください。  
+
+    ```shell-session
+    git clone --branch (Branch Version) https://github.com/Epson-Robots/rtmc-client-library.git
+    ```
+
+
+
+9. クライアントライブラリーをビルドします。
 
     これまでの手順に記載したパスを指定してFastDDSをリンクします。ディレクトリーを作成したり、FastDDSのビルド時にインストールパスを変更したときは、本パッケージのCMakeList.txtを変更する必要があります。
 
@@ -226,6 +240,9 @@ short RTMC_Connect(std::string password)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -258,6 +275,9 @@ short RTMC_DisConnect()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -308,6 +328,9 @@ short RBCheck(std::string rb_model)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -339,6 +362,9 @@ short RBCheckResult()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -373,6 +399,9 @@ short Get_RBModel(std::string* prb_model)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_RTMCSendFormat
@@ -412,6 +441,9 @@ short Set_RTMCSendFormat(unsigned short sendformat)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -447,6 +479,9 @@ short Get_RTMCSendFormat(unsigned short* psendformat)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_RTMCRecvFormat
@@ -486,6 +521,9 @@ short Set_RTMCRecvFormat(unsigned short recvformat)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_RTMCRecvFormat
@@ -515,6 +553,9 @@ short Get_RTMCRecvFormat(unsigned short* precvformat)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_Weight
@@ -546,6 +587,9 @@ short Set_Weight(double set_weight)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_Weight
@@ -575,6 +619,9 @@ short Get_Weight(double* pget_weight)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_Inertia
@@ -607,6 +654,9 @@ short Set_Inertia(double set_inertia,unsigned short set_eccentricity)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_Inertia
@@ -637,6 +687,9 @@ short Get_Inertia(double* pget_inertia, unsigned short* pget_eccentricity)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止状態|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### MotorON
@@ -666,7 +719,15 @@ short MotorOn()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard| Close |
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
+
+[CLIENT_ERRの失敗要因]
+
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。  
 
 #### MotorOff
 
@@ -695,7 +756,15 @@ short MotorOff()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard| Close |
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
+
+[CLIENT_ERRの失敗要因]  
+
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。  
 
 #### Get_MotorStatus
 
@@ -726,6 +795,9 @@ short Get_MotorStatus(bool* pmotor_stauts)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### PowerHigh
@@ -753,9 +825,17 @@ short PowerHigh()
 |操作モード|Auto|
 |ロボット機種一致確認 ([RBCheck](#rbcheck))|済み|
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
-|Safeguard|-|
-|非常停止|-|
-|コントローラーのエラー|-|
+|Safeguard| Close |
+|非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
+|コントローラーのエラー|無し|
+
+[CLIENT_ERRの失敗要因]  
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。  
+
 
 #### PowerLow
 
@@ -784,9 +864,17 @@ short PowerLow()
 |操作モード|Auto|
 |ロボット機種一致確認 ([RBCheck](#rbcheck))|済み|
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
-|Safeguard|-|
-|非常停止|-|
-|コントローラーのエラー|-|
+|Safeguard| Close |
+|非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
+|コントローラーのエラー|無し|
+
+[CLIENT_ERRの失敗要因]  
+
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。  
 
 #### Get_PowerMode
 
@@ -817,6 +905,9 @@ short Get_PowerMode(bool* ppower_mode)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_RTMCModeEnable
@@ -827,6 +918,8 @@ short Get_PowerMode(bool* ppower_mode)
 
 - コントローラーでエラーが発生
 - コントローラーが非常停止状態
+- 通常停止状態
+- 安全Pause状態
 - コントローラーに接続された安全扉が開扉
 - 通信切断
 - [Set_RTMCModeDisable](#set_rtmcmodedisable)の実行が成功
@@ -856,6 +949,9 @@ short Set_RTMCModeEnable()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard| Close |
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
 
 
@@ -863,6 +959,8 @@ short Set_RTMCModeEnable()
 
 - モーターが非励磁状態。モーターを励磁し、再度関数を実行してください。
 - ロボットが減速停止中。再度関数を実行してください。
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。  
 
 #### Set_RTMCModeDisable
 
@@ -891,6 +989,9 @@ short Set_RTMCModeDisable()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_RTMCMode
@@ -922,6 +1023,9 @@ short Get_RTMCMode(bool* prtmcmode)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_CurrentJA
@@ -951,6 +1055,9 @@ short Get_CurrentJA(std::vector<double>& pcurja)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Exec_RTMC
@@ -997,7 +1104,15 @@ short Exec_RTMC(vector<double> jacmd, vector<double>& pcurja, unsigned short ioc
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|有効|
 |Safeguard| Close |
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
+
+[CLIENT_ERRの失敗要因]  
+
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。
 
 #### Reset
 
@@ -1028,6 +1143,9 @@ short Reset()
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_BufferSize
@@ -1057,6 +1175,9 @@ short Set_BufferSize(unsigned short bufsize)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_BufferSize
@@ -1086,6 +1207,9 @@ short Get_BufferSize(unsigned short* pbufsize)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_DigitalOutput_Bit
@@ -1116,13 +1240,18 @@ short Set_DigitalOutput_Bit(uint8_t  bitnum, uint8_t bitdata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|Close|
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
 
 
 [CLIENT_ERRの失敗要因]
 
-標準I/OにリモートI/Oが割り当てられている。リモートI/Oが割り当てられている標準I/Oを未使用に変更してください。詳細は以下のマニュアルを参照してください。  
+- 標準I/OにリモートI/Oが割り当てられている。リモートI/Oが割り当てられている標準I/Oを未使用に変更してください。詳細は以下のマニュアルを参照してください。  
 "Epson RC+ 8.0 ユーザーズガイド - リアルタイム動作指令の事前設定"
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。
 
 #### Set_DigitalOutput_Byte
 
@@ -1156,13 +1285,18 @@ short Set_DigitalOutput_Byte(uint8_t  bytenum, uint8_t bytedata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|Close|
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
 
 
 [CLIENT_ERRの失敗要因]
 
-標準I/OにリモートI/Oが割り当てられている。リモートI/Oが割り当てられている標準I/Oを未使用に変更してください。詳細は以下のマニュアルを参照してください。  
+- 標準I/OにリモートI/Oが割り当てられている。リモートI/Oが割り当てられている標準I/Oを未使用に変更してください。詳細は以下のマニュアルを参照してください。  
 "Epson RC+ 8.0 ユーザーズガイド - リアルタイム動作指令の事前設定"
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。
 
 #### Set_DigitalOutput_Word
 
@@ -1193,13 +1327,18 @@ short Set_DigitalOutput_Word(unsigned short worddata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|Close|
 |非常停止|オフ|
+|通常停止状態|オフ|
+|インターロック状態|オフ|
+|安全Pause状態|オフ|
 |コントローラーのエラー|無し|
 
 
 [CLIENT_ERRの失敗要因]
 
-標準I/OにリモートI/Oが割り当てられている。リモートI/Oが割り当てられている標準I/Oを未使用に変更してください。詳細は以下のマニュアルを参照してください。  
+- 標準I/OにリモートI/Oが割り当てられている。リモートI/Oが割り当てられている標準I/Oを未使用に変更してください。詳細は以下のマニュアルを参照してください。  
 "Epson RC+ 8.0 ユーザーズガイド - リアルタイム動作指令の事前設定"
+- 通常停止状態。通常停止を解除し、再度関数を実行してください。  
+- 安全Pause状態。安全Pause状態を解除し、再度関数を実行してください。
 
 #### Get_DigitalOutput_Bit
 
@@ -1230,6 +1369,9 @@ short Get_DigitalOutput_Bit(uint8_t  bitnum, uint8_t* pbitdata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_DigitalOutput_Byte
@@ -1263,6 +1405,9 @@ short Get_DigitalOutput_Byte(uint8_t  bytenum, uint8_t* pbytedata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_DigitalOutput_Word
@@ -1294,6 +1439,9 @@ short Get_DigitalOutput_Word(unsigned short* pworddata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_DigitalInput_Bit
@@ -1325,6 +1473,9 @@ short Get_DigitalInput_Bit(uint8_t  bitnum, uint8_t* pbitdata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_DigitalInput_Byte
@@ -1359,6 +1510,9 @@ short Get_DigitalInput_Byte(uint8_t  bytenum, uint8_t* pbytedata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Get_DigitalInput_Word
@@ -1394,6 +1548,9 @@ short Get_DigitalInput_Word(uint8_t wordnum, unsigned short* pworddata)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|無効|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのーエラー|-|
 
 #### Get_RCStatus
@@ -1402,6 +1559,9 @@ short Get_DigitalInput_Word(uint8_t wordnum, unsigned short* pworddata)
 
 - safe guardの状態
 - 非常停止の状態
+- 通常停止の状態
+- インターロック状態
+- 安全Pause状態
 - 操作モード
 - エラー番号/付加情報1/付加情報2/発生軸/エラーメッセージ <sup>\*</sup>
 - ワーニング番号/付加情報1/付加情報2/発生軸/ワーニングメッセージ <sup>\*</sup>
@@ -1429,6 +1589,9 @@ RCSTATUS構造体の定義は以下の通りです。
 |--|--|--|--|
 |safeGuard|uint8_t|safe guardの状態|開扉: 1, 閉扉: 0|
 |eStop|uint8_t|非常停止の状態|非常停止状態: 1, 非常停止解除状態: 0|
+|nStop|uint8_t|通常停止の状態|通常停止状態: 1, 通常停止解除状態: 0|
+|interlock|uint8_t|インターロックの状態|インターロック状態: 1, インターロック解除状態: 0|
+|safePause|uint8_t|安全Pauseの状態|安全Pause状態: 1, 安全Pause解除状態: 0|
 |operation_mode|unsigned short|操作モード|Programモード: 0, Autoモード: 1, Teachモード: 2|
 |err_num|unsigned short |エラー番号|エラー発生無しの場合: 0|
 |wrn_num|unsigned short|ワーニング番号|ワーニング発生無しの場合: 0|
@@ -1454,6 +1617,9 @@ RCErrWrnInfo構造体の定義は以下の通りです。
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 #### Set_ComProperty
@@ -1502,6 +1668,9 @@ COMPROPERTYOPT構造体の定義は以下の通りです。
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのーエラー|-|
 
 
@@ -1539,6 +1708,9 @@ short Get_ComProperty(COMPROPERTY& pset_com_property, COMPROPERTYOPT& pset_com_p
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -1590,6 +1762,9 @@ SECPROPERTY構造体の定義は以下の通りです。
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -1626,6 +1801,9 @@ short Get_SecProperty(SECPROPERTY& psecproperty)
 |リアルタイム動作指令制御モード ([Set_RTMCModeEnable](#set_rtmcmodeenable))|-|
 |Safeguard|-|
 |非常停止|-|
+|通常停止状態|-|
+|インターロック状態|-|
+|安全Pause状態|-|
 |コントローラーのエラー|-|
 
 
@@ -1657,9 +1835,9 @@ APIの戻り値は以下の通りです。
 - CLIENT_RCERR_STATUS_ERR: コントローラーでエラーが発生したため実行失敗。
 
     コントローラーで発生しているエラーに対処し、再度関数を実行してください。
-- CLIENT_RCESTOP_STATUS_ERR: コントローラーが非常停止状態のため実行失敗。
+- CLIENT_RCSTOP_STATUS_ERR: コントローラーが非常停止状態または通常停止状態のため実行失敗。
 
-    非常停止ボタンを解除し、[Reset](#reset)関数を実行後、再度関数を実行してください。
+    通常停止または非常停止ボタンを解除し、[Reset](#reset)関数を実行後、再度関数を実行してください。
 - CLIENT_RCSG_STATUS_ERR: コントローラーに接続された安全扉が開扉されているため実行失敗。
 
     安全扉を閉扉し、[Reset](#reset)関数を実行し、再度本関数を実行してください。
@@ -1709,6 +1887,9 @@ APIの戻り値は以下の通りです。
     // ハンドおよびワークを含めた負荷イナーシャ(kgm^2)と偏心量(50mm)の値を設定します。この例では、負荷イナーシャは0.02kgm^2で、偏心量は50mmです
     user_client.Set_Inertia(0.02,50);
 
+    //インターロック状態・非常停止状態・エラー等を解除します。
+    user_client.Reset();
+
     //モーターを励磁します
     user_client.MotorOn();
 
@@ -1741,7 +1922,7 @@ APIの戻り値は以下の通りです。
          //ここからコントローラーのエラー発生または非常停止または安全扉開扉後の復帰処理
 
          if( err == CLIENT_RCERR_STATUS_ERR ||
-             err == CLIENT_RCESTOP_STATUS_ERR ||
+             err == CLIENT_RCSTOP_STATUS_ERR ||
              err == CLIENT_RCSG_STATUS_ERR
            )
            {

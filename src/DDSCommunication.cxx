@@ -59,6 +59,7 @@ namespace epson_rtmc_client
         , reader_(nullptr)
         , type_(new RRDStuructPubSubType())
     {
+        rc_type = epson_rtmc_client::RC800B;
     }
 
     DDSCommunication::~DDSCommunication()
@@ -349,11 +350,11 @@ namespace epson_rtmc_client
     
     }
 
-    bool DDSCommunication::Check_exDataSize(const unsigned short& cmdID, const unsigned short& low_word, const RRDCoreData& rrd_res_core) const
+    bool DDSCommunication::Check_exDataSize(const unsigned short& cmdID, const unsigned short& low_word, const RRDCoreData& rrd_res_core)
     {
         unsigned short correct_data_size = 0;
         switch (cmdID) {
-            case SYS_REQ_RC_STATUS:        correct_data_size = 32; break;
+            case SYS_REQ_RC_STATUS:        correct_data_size = 36; break;
             case SYS_REQ_CURPOS_INFO:      correct_data_size = 48; break;
             case SYS_REQ_RTMC_FORMAT_INFO: correct_data_size = 2;  break;
             case REQ_EXEC_RTPOS:           correct_data_size = 64; break;
@@ -372,7 +373,15 @@ namespace epson_rtmc_client
                 break;
         }
 
-        if (rrd_res_core.exData.size() != correct_data_size) return false;
+         if (rrd_res_core.exData.size() != correct_data_size) 
+        {
+            if( cmdID == SYS_REQ_RC_STATUS && rrd_res_core.exData.size() == 32)
+            {   
+                rc_type = epson_rtmc_client::RC800A;
+                return true;
+            }
+            return false;
+        }
 
         return true;
     }

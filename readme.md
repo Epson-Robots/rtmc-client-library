@@ -33,7 +33,7 @@ https://github.com/Epson-Robots/epson-robot-ros2.git
     For the robots that can be used, see [Supported Models](#21-supported-models).
 - Epson robot controller
 
-    Real-time motion control can be used with the RC800 controller (Ver. 8.1.1.0 or higher). Purchase and enable the "Real-time Motion Control" controller option in advance. For details, refer to the following manual.  
+    Real-time motion control can be used with the RC800-A or RC800-B controller (Ver. 8.1.1.0 or higher). Purchase and enable the "Real-time Motion Control" controller option in advance. For details, refer to the following manual.  
     "Epson RC+ 8.0 User's Guide"
 - Windows PC and USB cable
 
@@ -58,13 +58,13 @@ Real-time motion control is available for the following models. The feature is a
 
 - ROS2 package: 1.1.0 or higher
 - Client library: 1.1.0 or higher
-- RC800 controller: 8.1.2.0 or higher
+- RC800-A or RC800-B controller: 8.1.2.0 or higher
 
 For models marked with <sup>*</sup> in the list below, the feature is available if the following version requirements are met.
 
 - ROS2 package: 1.0.0 or higher
 - Client library: 1.0.0 or higher
-- RC800 controller: 8.1.1.0 or higher
+- RC800-A or RC800-B controller: 8.1.1.0 or higher
 
 **SCARA robot**
 
@@ -101,8 +101,13 @@ https://fast-dds.docs.eprosima.com/en/v2.14.4/index.html
 1. Install the packages required to build the client library's dependent libraries.
 
     ```shell-session
-    sudo apt install cmake g++ python3-pip wget git python3-colcon-common-extensions
-    pip3 install -U vcstool
+    sudo apt install curl
+    sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \ 
+              -o /usr/share/keyrings/ros-archive-keyring.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] \
+          http://packages.ros.org/ros2/ubuntu $(lsb_release -sc) main" \
+          | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+    sudo apt install cmake g++ python3-pip wget git python3-colcon-common-extensions vcstool
     ```
 
 2. Install Asio.
@@ -152,7 +157,13 @@ https://fast-dds.docs.eprosima.com/en/v2.14.4/index.html
     git clone https://github.com/Epson-Robots/rtmc-client-library.git
     ```
 
-9.  Build the client library.
+    Branches are different for Ubuntu22.04 and Ubuntu24.04. The branch for Ubuntu22.04 is the 1.X.X series and the branch for Ubuntu24.04 is the 2.X.X series. When specifying a branch, execute git clone as described below. Make sure to enter a branch name in (Branch Version).
+
+     ```shell-session
+    git clone --branch (Branch Version) https://github.com/Epson-Robots/rtmc-client-library.git
+    ```   
+
+9. Build the client library.
 
     Specify the path used up to this point and link Fast DDS. If you created a directory or changed the install path when Fast DDS was built, you must change CMakeList.txt for this package.
 
@@ -226,6 +237,9 @@ short RTMC_Connect(std::string password)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -258,6 +272,9 @@ None
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -308,6 +325,9 @@ short RBCheck(std::string rb_model)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -339,6 +359,9 @@ None
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -373,6 +396,9 @@ short Get_RBModel(std::string* prb_model)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_RTMCSendFormat
@@ -412,6 +438,9 @@ short Set_RTMCSendFormat(unsigned short sendformat)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -447,6 +476,9 @@ short Get_RTMCSendFormat(unsigned short* psendformat)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_RTMCRecvFormat
@@ -486,6 +518,9 @@ short Set_RTMCRecvFormat(unsigned short recvformat)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_RTMCRecvFormat
@@ -515,6 +550,9 @@ short Get_RTMCRecvFormat(unsigned short* precvformat)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_Weight
@@ -546,6 +584,9 @@ short Set_Weight(double set_weight)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_Weight
@@ -575,6 +616,9 @@ short Get_Weight(double* pget_weight)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_Inertia
@@ -607,6 +651,9 @@ short Set_Inertia(double set_inertia,unsigned short set_eccentricity)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_Inertia
@@ -637,6 +684,9 @@ short Get_Inertia(double* pget_inertia, unsigned short* pget_eccentricity)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop status |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### MotorON
@@ -666,7 +716,15 @@ short MotorOn()
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard| Close |
 |Emergency Stop |Off|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |None|
+
+[Causes of CLIENT_ERR Failures]
+
+- Normal Stop status. Release the Normal Stop state, and execute the function again.  
+- Safety Pause status. Release the Safety Pause state and execute the function again.  
 
 #### MotorOff
 
@@ -695,7 +753,15 @@ short MotorOff()
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard| Close |
 |Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |None|
+
+[Causes of CLIENT_ERR Failures]
+
+- Normal Stop status. Release the Normal Stop state, and execute the function again.  
+- Safety Pause status. Release the Safety Pause state and execute the function again.  
 
 #### Get_MotorStatus
 
@@ -726,6 +792,9 @@ short Get_MotorStatus(bool* pmotor_stauts)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### PowerHigh
@@ -753,9 +822,17 @@ short PowerHigh()
 |Operation Mode |Auto|
 |Matching robot model check ([RBCheck](#rbcheck)) |Completed|
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
-|Safeguard |-|
-|Emergency Stop |-|
+|Safeguard |Close|
+|Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |-|
+
+[Causes of CLIENT_ERR Failures]
+
+- Normal Stop status. Release the Normal Stop state, and execute the function again.  
+- Safety Pause status. Release the Safety Pause state and execute the function again. 
 
 #### PowerLow
 
@@ -784,9 +861,17 @@ short PowerLow()
 |Operation Mode |Auto|
 |Matching robot model check ([RBCheck](#rbcheck)) |Completed|
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
-|Safeguard |-|
-|Emergency Stop |-|
+|Safeguard |Close|
+|Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |-|
+
+[Causes of CLIENT_ERR Failures]
+
+- Normal Stop status. Release the Normal Stop state, and execute the function again.  
+- Safety Pause status. Release the Safety Pause state and execute the function again.  
 
 #### Get_PowerMode
 
@@ -817,6 +902,9 @@ short Get_PowerMode(bool* ppower_mode)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_RTMCModeEnable
@@ -827,6 +915,8 @@ The set control mode for real-time motion control is retained in the controller 
 
 - An error occurred in the controller
 - The controller was put in the emergency stop status
+- Normal Stop status
+- Safety Pause status
 - The safeguard connected to the controller was activated
 - Communications were disconnected
 - [Set_RTMCModeDisable](#set_rtmcmodedisable) was called successfully
@@ -856,6 +946,9 @@ short Set_RTMCModeEnable()
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard| Close |
 |Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |None|
 
 
@@ -863,6 +956,8 @@ short Set_RTMCModeEnable()
 
 - The motors are turned off. Turn on the motors and call the function again.
 - The robot is decelerating to a stop. Call the function again.
+- Normal Stop Status. Release the Normal Stop State and execute the function again.  
+- Safety Pause status. Release the Safety Pause status and execute the function again.
 
 #### Set_RTMCModeDisable
 
@@ -891,6 +986,9 @@ short Set_RTMCModeDisable()
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_RTMCMode
@@ -922,6 +1020,9 @@ short Get_RTMCMode(bool* prtmcmode)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_CurrentJA
@@ -951,6 +1052,9 @@ short Get_CurrentJA(std::vector<double>& pcurja)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Exec_RTMC
@@ -997,7 +1101,17 @@ short Exec_RTMC(vector<double> jacmd, vector<double>& pcurja, unsigned short ioc
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Enabled|
 |Safeguard| Close |
 |Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |None|
+
+[Causes of CLIENT_ERR Failures]
+
+- The motors are turned off. Turn on the motors and call the function again.
+- The robot is decelerating to a stop. Call the function again.
+- Normal Stop Status. Release the Normal Stop State and execute the function again.  
+- Safety Pause status. Release the Safety Pause status and execute the function again. 
 
 #### Reset
 
@@ -1028,6 +1142,9 @@ short Reset()
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_BufferSize
@@ -1057,6 +1174,9 @@ short Set_BufferSize(unsigned short bufsize)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_BufferSize
@@ -1086,6 +1206,9 @@ short Get_BufferSize(unsigned short* pbufsize)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_DigitalOutput_Bit
@@ -1116,13 +1239,18 @@ short Set_DigitalOutput_Bit(uint8_t  bitnum, uint8_t bitdata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |Close|
 |Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |None|
 
 
 [Causes of CLIENT_ERR Failures]
 
-Remote I/O is assigned to standard I/O. Change any standard I/O to which remote I/O was assigned to be not used. For details, refer to the following manual:  
+- Remote I/O is assigned to standard I/O. Change any standard I/O to which remote I/O was assigned to be not used. For details, refer to the following manual:  
 "Epson RC+ 8.0 User's Guide - Setting Real-time Motion Control in Advance"
+- Normal Stop Status. Release the Normal Stop State and execute the function again.  
+- Safety Pause status. Release the Safety Pause status and execute the function again.
 
 #### Set_DigitalOutput_Byte
 
@@ -1156,13 +1284,18 @@ short Set_DigitalOutput_Byte(uint8_t  bytenum, uint8_t bytedata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |Close|
 |Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |None|
 
 
 [Causes of CLIENT_ERR Failures]
 
-Remote I/O is assigned to standard I/O. Change any standard I/O to which remote I/O was assigned to be not used. For details, refer to the following manual:  
+- Remote I/O is assigned to standard I/O. Change any standard I/O to which remote I/O was assigned to be not used. For details, refer to the following manual:  
 "Epson RC+ 8.0 User's Guide - Setting Real-time Motion Control in Advance"
+- Normal Stop Status. Release the Normal Stop State and execute the function again.  
+- Safety Pause status. Release the Safety Pause status and execute the function again.
 
 #### Set_DigitalOutput_Word
 
@@ -1193,13 +1326,18 @@ short Set_DigitalOutput_Word(unsigned short worddata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |Close|
 |Emergency Stop |Off|
+|Normal Stop status|Off|
+|InterLock status|Off|
+|Safety Pause status|Off|
 |Controller error |None|
 
 
 [Causes of CLIENT_ERR Failures]
 
-Remote I/O is assigned to standard I/O. Change any standard I/O to which remote I/O was assigned to be not used. For details, refer to the following manual:  
-"Epson RC+ 8.0 User's Guide - Setting Real-time Motion Control in Advance"
+- Remote I/O is assigned to standard I/O. Change any standard I/O to which remote I/O was assigned to be not used. For details, refer to the following manual:  
+"Epson RC+ 8.0 User's Guide - Setting Real-time Motion Control in Advance"  
+- Normal Stop Status. Release the Normal Stop State and execute the function again.  
+- Safety Pause status. Release the Safety Pause status and execute the function again.
 
 #### Get_DigitalOutput_Bit
 
@@ -1230,6 +1368,9 @@ short Get_DigitalOutput_Bit(uint8_t  bitnum, uint8_t* pbitdata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_DigitalOutput_Byte
@@ -1263,6 +1404,9 @@ short Get_DigitalOutput_Byte(uint8_t  bytenum, uint8_t* pbytedata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_DigitalOutput_Word
@@ -1294,6 +1438,9 @@ short Get_DigitalOutput_Word(unsigned short* pworddata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_DigitalInput_Bit
@@ -1325,6 +1472,9 @@ short Get_DigitalInput_Bit(uint8_t  bitnum, uint8_t* pbitdata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_DigitalInput_Byte
@@ -1359,6 +1509,9 @@ short Get_DigitalInput_Byte(uint8_t  bytenum, uint8_t* pbytedata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_DigitalInput_Word
@@ -1394,6 +1547,9 @@ short Get_DigitalInput_Word(uint8_t wordnum, unsigned short* pworddata)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |Disabled|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Get_RCStatus
@@ -1402,6 +1558,9 @@ This function gets the status information of the controller.
 
 - Safeguard status
 - Emergency stop status
+- Normal Stop status  
+- InterLock status  
+- Safety Pause status
 - Operation Mode
 - Error number/additional information 1/additional information 2/axis/error message<sup>\*</sup>
 - Warning number/additional information 1/additional information 2/axis/warning message<sup>\*</sup>
@@ -1429,6 +1588,9 @@ The RCSTATUS structure is defined as follows:
 |--|--|--|--|
 |safeGuard |uint8_t |Safeguard status |Door open: 1, door closed: 0|
 |eStop |uint8_t |Emergency stop status |Emergency stop status: 1, emergency stop reset status: 0|
+|nStop|uint8_t|Normal Stop status|Normal Stop status: 1, Normal Stop release status: 0|
+|interlock|uint8_t|InterLock status|InterLock status: 1, InterLock release status: 0|
+|safePause|uint8_t|Safety Pause status|Safety Pause status: 1, Safety Pause release status: 0|
 |operation_mode|unsigned short |Operation Mode |Program mode: 0, auto mode: 1, teach mode: 2|
 |err_num|unsigned short |Error number |When no error occurred: 0|
 |wrn_num|unsigned short |Warning number |When no warning occurred: 0|
@@ -1454,6 +1616,9 @@ The RCErrWrnInfo structure is defined as follows:
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 #### Set_ComProperty
@@ -1502,6 +1667,9 @@ The COMPROPERTYOPT structure is defined as follows:
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -1539,6 +1707,9 @@ short Get_ComProperty(COMPROPERTY& pset_com_property, COMPROPERTYOPT& pset_com_p
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -1590,6 +1761,9 @@ Specify each file with the absolute path to the file.
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -1626,6 +1800,9 @@ short Get_SecProperty(SECPROPERTY& psecproperty)
 |Control mode for real-time motion control ([Set_RTMCModeEnable](#set_rtmcmodeenable)) |-|
 |Safeguard |-|
 |Emergency Stop |-|
+|Normal Stop status|-|
+|InterLock status|-|
+|Safety Pause status|-|
 |Controller error |-|
 
 
@@ -1657,9 +1834,9 @@ The API return values are listed below.
 - CLIENT_RCERR_STATUS_ERR: The function call failed because an error occurred in the controller.
 
     Take action for the error that occurred in the controller, and then call the function again.
-- CLIENT_RCESTOP_STATUS_ERR: The function call failed because the controller entered the emergency stop status.
+- CLIENT_RCESTOP_STATUS_ERR: The function call failed because the controller entered the emergency stop status or the Normal Stop status.
 
-    Reset the emergency stop button, call [Reset](#reset), and then call the function again.
+    Reset the Normal Stop or emergency stop button, call [Reset](#reset), and then call the function again.
 - CLIENT_RCSG_STATUS_ERR: The function call failed because the safeguard connected to the controller was opened.
 
     Close the safeguard, call [Reset](#reset), and then call the function again.
@@ -1709,6 +1886,9 @@ The following code shows the minimum number of steps from starting to ending rob
     // Set the load inertia including the end effector and workpiece (kgm^2) and the eccentricity (50 mm). In this example, the load inertia is 0.02 kgm^2 and the eccentricity is 50 mm.
     user_client.Set_Inertia(0.02,50);
 
+    //Cancel the InterLock status, emergency stop status, error etc.
+    user_client.Reset();
+
     // Turn on motors.
     user_client.MotorOn();
 
@@ -1741,7 +1921,7 @@ The following code shows the minimum number of steps from starting to ending rob
          // Start of restart processing after controller error, emergency stop, or safeguard door opening
 
          if( err == CLIENT_RCERR_STATUS_ERR ||
-             err == CLIENT_RCESTOP_STATUS_ERR ||
+             err == CLIENT_RCSTOP_STATUS_ERR ||
              err == CLIENT_RCSG_STATUS_ERR
            )
            {
