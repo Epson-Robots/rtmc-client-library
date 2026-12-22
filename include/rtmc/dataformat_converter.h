@@ -15,6 +15,10 @@
 */
 #include <vector>
 #include <string>
+#include <cstdint>
+
+#include "rtmc/dds_definition.h"
+#include "rtmc/rtmc_log.h"
 
 using namespace std;
 
@@ -36,6 +40,9 @@ namespace epson_rtmc_client
     struct INTERNALRCSTATUS{
         uint8_t        safeGuard;
         uint8_t        eStop;
+        uint8_t        nStop;
+        uint8_t        interlock;
+        uint8_t        safePause;
         unsigned short operation_mode;
         unsigned short err_num;
         unsigned short wrn_num;
@@ -58,7 +65,7 @@ namespace epson_rtmc_client
         void Double2Uint8(double ddata, vector<uint8_t>& pexdata, unsigned short index);
         void Ushort2Uint8(unsigned short usdata, vector<uint8_t>& pexdata, unsigned short index);
 
-        void Rrdrtpos2Uint8(vector<double> rtpos, vector<uint8_t>& pexdata, unsigned short digitalOut=0);
+        void Rrdrtpos2Uint8(vector<double>& rtpos, vector<uint8_t>& pexdata, unsigned short digitalOut=0);
         
         void Uint82Double(vector<uint8_t> pexdata, double* ddata,unsigned short index);
         void Uint82Ushort(vector<uint8_t> pexdata, unsigned short* sdata, unsigned short index);
@@ -70,8 +77,12 @@ namespace epson_rtmc_client
         void Uint82Rrd_cur_pos(vector<uint8_t> pexdata, uint8_t* pbufstatus, vector<double>& prrd_curpos, unsigned int* pdigitalIn=nullptr);
         void Uint82Rrd_ErrWrnMsg_Info(const vector<uint8_t>& pexdata, rrdErrWrnMsgInfo* pmsginfo);
 
+        void Set_RCType(uint8_t set_rc_type){rc_type = set_rc_type;};
+        void CheckArgVectorSize(vector<double>& checkdata);
+
         private:
         bool LittleEndian=true;
+        uint8_t rc_type;
 
         bool Check_LittleEndian();
         void ChangeEndian_B2L(vector<uint8_t> exdata,vector<uint8_t>& pexdata,unsigned short size, unsigned short index);

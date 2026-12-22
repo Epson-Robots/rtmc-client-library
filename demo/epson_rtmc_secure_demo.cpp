@@ -48,7 +48,7 @@ int main(int argc, const char** argv)
   SECPROPERTY sec_property;
   vector<double> current_ja;
   vector<double> rtmc_ja_ref;
-  RCSTATUS rc_status= {0,0,0,0,0,{0,0,0,""},{0,0,0,""}};
+  RCSTATUS rc_status= {0,0,0,0,0,0,0,0,{0,0,0,""},{0,0,0,""}};
 
   double weight=0.0;
   double inertia=0.0;
@@ -196,11 +196,20 @@ int main(int argc, const char** argv)
     {
       cnt=0;
       if(rc_status.err_num > RC_NONERR) throw (short) CLIENT_RCERR_STATUS_ERR;
-      if(rc_status.eStop == RC_ESTOP_ON) throw (short) CLIENT_RCESTOP_STATUS_ERR;
-      if(rc_status.safeGuard == RC_SG_OPEN) throw (short) CLIENT_RCSG_STATUS_ERR; 
+      if(rc_status.eStop == RC_ESTOP_ON) throw (short) CLIENT_RCSTOP_STATUS_ERR;
+      if(rc_status.safeGuard == RC_SG_OPEN) throw (short) CLIENT_RCSG_STATUS_ERR;
+      if(rc_status.nStop == RC_NSTOP_ON) throw (short) CLIENT_RCSTOP_STATUS_ERR;
+      if(rc_status.interlock == RC_INTERLOCK_ON) 
+      {
+          cout<<"The interlock is active"<<endl;
+          throw (short) CLIENT_ERR;
+      }
     }
 
-  }while(rc_status.err_num > RC_NONERR || rc_status.eStop==RC_ESTOP_ON || rc_status.safeGuard == RC_SG_OPEN);
+  }while(rc_status.err_num > RC_NONERR || rc_status.eStop==RC_ESTOP_ON || rc_status.safeGuard == RC_SG_OPEN || rc_status.nStop == RC_NSTOP_ON || rc_status.interlock == RC_INTERLOCK_ON);
+
+
+
 
   //Turn the motor ON
   ret=user_client.MotorOn();
@@ -251,14 +260,14 @@ int main(int argc, const char** argv)
     {
       
       if(err== CLIENT_RCERR_STATUS_ERR ||
-         err== CLIENT_RCESTOP_STATUS_ERR ||
+         err== CLIENT_RCSTOP_STATUS_ERR ||
          err== CLIENT_RCSG_STATUS_ERR ||
          err== CLIENT_OPERATION_MODE_ERR)
       {
         switch(err)
         {
           case CLIENT_RCERR_STATUS_ERR :  cout<<"An error occurred in epson robot controller"<<endl;  break;
-          case CLIENT_RCESTOP_STATUS_ERR :  cout<<"Epson robot controller is in an e-stop condition"<<endl;  break;
+          case CLIENT_RCSTOP_STATUS_ERR :  cout<<"Epson robot controller is in an stop condition or normal stop condition"<<endl;  break;
           case CLIENT_RCSG_STATUS_ERR :  cout<<"The safe guard has been opened"<<endl;  break;
           case CLIENT_OPERATION_MODE_ERR :  cout<<"The operation mode changed : exited 'Auto' mode"<<endl; break;
         }
@@ -291,11 +300,12 @@ int main(int argc, const char** argv)
           {
             cnt=0;
             if(rc_status.err_num > RC_NONERR) throw (short) CLIENT_RCERR_STATUS_ERR;
-            if(rc_status.eStop == RC_ESTOP_ON) throw (short) CLIENT_RCESTOP_STATUS_ERR;
-            if(rc_status.safeGuard == RC_SG_OPEN) throw (short) CLIENT_RCSG_STATUS_ERR; 
+            if(rc_status.eStop == RC_ESTOP_ON) throw (short) CLIENT_RCSTOP_STATUS_ERR;
+            if(rc_status.safeGuard == RC_SG_OPEN) throw (short) CLIENT_RCSG_STATUS_ERR;
+            if(rc_status.nStop == RC_NSTOP_ON) throw (short) CLIENT_RCSTOP_STATUS_ERR;
           }
 
-        }while(rc_status.err_num > RC_NONERR || rc_status.eStop==RC_ESTOP_ON || rc_status.safeGuard == RC_SG_OPEN);
+        }while(rc_status.err_num > RC_NONERR || rc_status.eStop==RC_ESTOP_ON || rc_status.safeGuard == RC_SG_OPEN || rc_status.nStop == RC_NSTOP_ON);
 
 
         //Turn the motor ON
@@ -384,7 +394,7 @@ int main(int argc, const char** argv)
 
         case CLIENT_RCERR_STATUS_ERR : cout<<"Cannot be executed due to epson robot controller error"<<endl;  break;
 
-        case CLIENT_RCESTOP_STATUS_ERR : cout<<"Cannot be executed due to an emergency stop condition"<<endl; ; break;
+        case CLIENT_RCSTOP_STATUS_ERR : cout<<"Cannot be executed due to an emergency stop condition or normal stop condition"<<endl; break;
 
         case CLIENT_RCSG_STATUS_ERR : cout<<"Cannot be executed because the safe guard is open"<<endl; break;
 

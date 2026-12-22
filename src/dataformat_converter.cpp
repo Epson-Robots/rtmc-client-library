@@ -23,6 +23,7 @@ namespace epson_rtmc_client
     DataFormatConverter::DataFormatConverter()
     {
         LittleEndian=Check_LittleEndian();
+        rc_type=epson_rtmc_client::RC800B;
     }
 
     DataFormatConverter::~DataFormatConverter()
@@ -37,6 +38,15 @@ namespace epson_rtmc_client
         
         return false;
 
+    }
+
+    void DataFormatConverter::CheckArgVectorSize(vector<double>& checkdata)
+    {
+        if(checkdata.size() != RTMC_MAX_JOINT)
+        {
+            RTMCLOG_WARN("Resize the argument vector to six element");
+            checkdata.resize(RTMC_MAX_JOINT);
+        }
     }
 
     void DataFormatConverter::String2Uint8(string characer, vector<uint8_t>& pexdata,unsigned short index)
@@ -65,7 +75,7 @@ namespace epson_rtmc_client
 
         vector<uint8_t> temp_exdata;
         temp_exdata.assign(sizeof(unsigned short),0);
-        memcpy(&temp_exdata[0],&usdata,sizeof(double));
+        memcpy(&temp_exdata[0],&usdata,sizeof(unsigned short));
         
         if(!LittleEndian)
         {
@@ -75,9 +85,11 @@ namespace epson_rtmc_client
         }
     }
 
-    void DataFormatConverter::Rrdrtpos2Uint8(vector<double> rtpos, vector<uint8_t>& pexdata, unsigned short digitalOut)
+    void DataFormatConverter::Rrdrtpos2Uint8(vector<double>& rtpos, vector<uint8_t>& pexdata, unsigned short digitalOut)
     {
-        for(unsigned short i=0; i<6;i++) Double2Uint8(rtpos[i],pexdata,i*8);
+        CheckArgVectorSize(rtpos);
+
+        for(unsigned short i=0; i<RTMC_MAX_JOINT ;i++) Double2Uint8(rtpos[i],pexdata,i*sizeof(double));
         Ushort2Uint8(digitalOut,pexdata,OFFSET_RRD_RT_POS_IO);
     }
 
@@ -155,10 +167,9 @@ namespace epson_rtmc_client
 
     void DataFormatConverter::Uint82Rrd_cur_pos(vector<uint8_t> pexdata, uint8_t* pbufstatus, vector<double>& prrd_curpos, unsigned int* pdigitalIn)
     {
-   
         if(pbufstatus != nullptr) memcpy(pbufstatus,&pexdata[0],sizeof(uint8_t));
             
-        for(unsigned short i=0; i<6; i++) Uint82Double(pexdata,&prrd_curpos[i],static_cast<unsigned short>(OFFSET_RRD_CUR_POS_RB+i*8));
+        for(unsigned short i=0; i<RTMC_MAX_JOINT ; i++) Uint82Double(pexdata,&prrd_curpos[i],static_cast<unsigned short>(OFFSET_RRD_CUR_POS_RB+i*sizeof(double)));
 
         if(pdigitalIn!=nullptr) Uint82Uint(pexdata,pdigitalIn,OFFSET_RRD_CUR_POS_IO);
             
@@ -166,7 +177,7 @@ namespace epson_rtmc_client
 
     void DataFormatConverter::Uint82Rc_status(vector<uint8_t> pexdata, INTERNALRCSTATUS* pinternal_rc_status)
     {
-        uint8_t temp_estop_sg[2]={0,0};
+        uint8_t temp_estop_sg_nstop_il_sp[5]={0,0,0,0,0};
         unsigned short temp_opmode_err_wrn[3]={0,0,0};
         int temp_add_info_err[3]={0,0,0};
         int temp_add_info_wrn[3]={0,0,0};
@@ -174,7 +185,18 @@ namespace epson_rtmc_client
     
         for(unsigned short i=0; i<2;i++) 
         {
-            memcpy(&(temp_estop_sg[i]),&pexdata[i],sizeof(uint8_t));
+            memcpy(&(temp_estop_sg_nstop_il_sp[i]),&pexdata[i],sizeof(uint8_t));
+            index++;
+        }
+
+        if(rc_type == epson_rtmc_client::RC800B)
+        {
+            for(unsigned short i=2; i<5;i++) 
+            {
+                memcpy(&(temp_estop_sg_nstop_il_sp[i]),&pexdata[i],sizeof(uint8_t));
+                index++;
+            }
+            // Adjust Offset
             index++;
         }
         
@@ -197,8 +219,11 @@ namespace epson_rtmc_client
             index += sizeof(int);
         }
 
-        pinternal_rc_status->safeGuard=temp_estop_sg[0];
-        pinternal_rc_status->eStop=temp_estop_sg[1];
+        pinternal_rc_status->safeGuard=temp_estop_sg_nstop_il_sp[0];
+        pinternal_rc_status->eStop=temp_estop_sg_nstop_il_sp[1];
+        pinternal_rc_status->nStop=temp_estop_sg_nstop_il_sp[2];
+        pinternal_rc_status->interlock=temp_estop_sg_nstop_il_sp[3];
+        pinternal_rc_status->safePause=temp_estop_sg_nstop_il_sp[4];
         pinternal_rc_status->operation_mode=temp_opmode_err_wrn[0];
 
         pinternal_rc_status->err_num=temp_opmode_err_wrn[1];

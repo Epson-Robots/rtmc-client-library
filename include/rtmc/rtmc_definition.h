@@ -19,7 +19,7 @@
 #define CLIENT_RBCHK_ERR    -3
 #define CLIENT_RTMC_MODE_ERR     -4
 #define CLIENT_RCERR_STATUS_ERR     -5
-#define CLIENT_RCESTOP_STATUS_ERR     -6
+#define CLIENT_RCSTOP_STATUS_ERR     -6
 #define CLIENT_RCSG_STATUS_ERR     -7
 #define CLIENT_COM_ERR   -8
 #define CLIENT_TIMEOUT_ERR  -9
@@ -35,6 +35,15 @@
 
 #define RC_ESTOP_ON 1
 #define RC_ESTOP_OFF 0
+
+#define RC_NSTOP_ON 1
+#define RC_NSTOP_OFF 0
+
+#define RC_INTERLOCK_ON 1
+#define RC_INTERLOCK_OFF 0  
+
+#define RC_SAFEPAUSE_ON 1
+#define RC_SAFEPAUSE_OFF 0
 
 #define RC_NONERR 0
 #define RC_NONWARNNING 0

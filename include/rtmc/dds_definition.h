@@ -14,6 +14,10 @@
    limitations under the License.
 */
 
+#ifndef _DDS_DEFINITION_H_
+#define _DDS_DEFINITION_H_
+
+
 #include <map>
 #include <string>
 
@@ -74,6 +78,9 @@
 #define RTMCRC_ERRSTATUS_ERR                5
 #define RTMCRC_ESTOPSTATUS_ERR              6
 #define RTMCRC_SGSTATUS_ERR                 7
+#define RTMCRC_NSTOPSTATUS_ERR              9
+#define RTMCRC_INTERLOCKSTATUS_ERR          10
+#define RTMCRC_SPAUSESTATUS_ERR             11
 
 #define RTMC_MAX_JOINT                      6
 
@@ -114,6 +121,15 @@
 #define RB_MODEL_UNMATCH 0 
 #define RB_MODEL_MATCH 1 
 
+namespace epson_rtmc_client
+{
+    typedef enum{
+        RC800A=0,
+        RC800B
+    } RC_TYPE;
+}
+
+
 #define MAKEWORD(l,h)                       ((unsigned int) (((unsigned int) (((unsigned int) (l)) & 0xffffffff)) | ((unsigned int) ((unsigned int) (((unsigned int) (h)) & 0xffffffff)))<<((unsigned int)16)))
 #define HIWORD(hl)                           ((unsigned short) ((((unsigned int) (hl)) >> 16) & 0xffff))
 #define LOWORD(hl)                           ((unsigned short) (((unsigned int) (hl)) & 0xffff))
@@ -121,3 +137,4 @@
 #define HIBYTE(hl)                           ((uint8_t) ((((unsigned short) (hl)) >> 8) & 0xff))
 #define LOWBYTE(hl)                           ((uint8_t) (((unsigned short) (hl)) & 0xffff))
 
+#endif //_DDS_DEFINITION_H_

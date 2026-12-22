@@ -16,8 +16,11 @@
 #include <iostream>
 
 #define RTMC_RED_LOG "\33[31m"
+#define RTMC_YELLOW_LOG "\33[33m"
 #define RTMC_RESET_LOG "\33[m"
 #define RTMC_ERR_PREFIX "[RTMC CLIENT LIB ERROR]"
+#define RTMC_WRN_PREFIX "[RTMC CLIENT LIB WARNING]"
 
 #define RTMCLOG_ERR(msg) std::cout<<RTMC_RED_LOG<<RTMC_ERR_PREFIX<<msg<<RTMC_RESET_LOG<<std::endl
+#define RTMCLOG_WARN(msg) std::cout<<RTMC_YELLOW_LOG<<RTMC_WRN_PREFIX<<msg<<RTMC_RESET_LOG<<std::endl
 #define RTMCLOG_ERR_EX(msg,ID,high,low) std::cout<<RTMC_RED_LOG<<RTMC_ERR_PREFIX<<msg<<","<<ID<<","<<high<<","<<low<<RTMC_RESET_LOG<<std::endl

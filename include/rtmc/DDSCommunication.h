@@ -82,7 +82,8 @@ namespace epson_rtmc_client
 
         bool Get_NewStatus(unsigned short cmdID,RRD* prrddata_status,bool* pupdate);
         bool MakeRRDdata(unsigned short cmdid, unsigned int dwparam, const vector<uint8_t>& exdata, RRD& prrd_cmd);
-        bool Check_exDataSize(const unsigned short& cmdID, const unsigned short& low_word, const RRDCoreData& rrd_res_core) const;
+        bool Check_exDataSize(const unsigned short& cmdID, const unsigned short& low_word, const RRDCoreData& rrd_res_core);
+        uint8_t Get_RCType(){return rc_type;};
 
         bool wait_for_connect(unsigned int wait_time);
 
@@ -105,13 +106,15 @@ namespace epson_rtmc_client
         std::mutex mutex_connect;
         std::condition_variable cv_connect;
 
+        uint8_t rc_type;
+
         class PubListener : public eprosima::fastdds::dds::DataWriterListener
         {
         private:
         bool matched = false;
         bool disconnect=false;
-        std::mutex* mutex_connect_ptr;
-        std::condition_variable* cv_connect_ptr;
+        std::mutex* mutex_connect_ptr=nullptr;
+        std::condition_variable* cv_connect_ptr=nullptr;
 
         public:
 
@@ -143,10 +146,10 @@ namespace epson_rtmc_client
         RRD rrddata_rc_status;
         RRD rrddata_ja_status;
         std::mutex mutex_rrd_;
-        std::mutex* mutex_connect_ptr;
+        std::mutex* mutex_connect_ptr=nullptr;
         pthread_mutex_t mutex_sig_;
         pthread_cond_t sig_condition;
-        std::condition_variable* cv_connect_ptr;
+        std::condition_variable* cv_connect_ptr=nullptr;
     
 
         public:
